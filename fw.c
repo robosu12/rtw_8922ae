@@ -485,6 +485,20 @@ int rtw89_mfw_recognize(struct rtw89_dev *rtwdev, enum rtw89_fw_type type,
 		}
 	}
 
+	/* C-cut (cv=2) can fall back to B-cut (cv=1) firmware */
+	if (rtwdev->hal.cv > 0) {
+		for (i = 0; i < mfw_hdr->fw_nr; i++) {
+			mfw_info = &mfw_hdr->info[i];
+			if (mfw_info->type == type &&
+			    mfw_info->cv == rtwdev->hal.cv - 1 && !mfw_info->mp) {
+				rtw89_info(rtwdev,
+					   "fw cv %d not found, fallback to cv %d\n",
+					   rtwdev->hal.cv, rtwdev->hal.cv - 1);
+				goto found;
+			}
+		}
+	}
+
 	if (!nowarn)
 		rtw89_err(rtwdev, "no suitable firmware found\n");
 	return -ENOENT;
@@ -606,8 +620,12 @@ int __rtw89_fw_recognize_from_elm(struct rtw89_dev *rtwdev,
 	struct rtw89_hal *hal = &rtwdev->hal;
 	struct rtw89_fw_suit *fw_suit;
 
-	if (hal->cv != elm->u.bbmcu.cv)
-		return 1; /* ignore this element */
+	if (hal->cv != elm->u.bbmcu.cv) {
+		/* allow C-cut to use B-cut BBMCU firmware */
+		if (!(hal->cv > elm->u.bbmcu.cv &&
+		      hal->cv - elm->u.bbmcu.cv == 1))
+			return 1; /* ignore this element */
+	}
 
 	fw_suit = rtw89_fw_suit_get(rtwdev, type);
 	fw_suit->data = elm->u.bbmcu.contents;
