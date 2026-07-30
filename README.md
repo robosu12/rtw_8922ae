@@ -1,5 +1,43 @@
 rtw89
 ===========
+
+## 更新说明
+
+**更新日期：2026-06-05**
+
+- 适配 2025 款联想拯救者 Y9000X 搭载的 Realtek RTL8922AE 无线网卡。
+- 当 C-cut（CV=2）固件不存在时，允许驱动回退使用 B-cut（CV=1）固件，并兼容对应的 BBMCU 固件。
+- 编译后生成 RTL8922AE 内核模块 `rtw_8922ae.ko`。
+
+## 编译与安装
+
+本驱动要求 Linux 6.10 或更高版本。编译前请安装编译工具及当前内核对应的头文件。Debian、Ubuntu 及其衍生发行版可执行：
+
+```bash
+sudo apt-get update
+sudo apt-get install build-essential git linux-headers-$(uname -r)
+```
+
+下载源码、编译并安装：
+
+```bash
+git clone https://github.com/robosu12/rtw_8922ae.git
+cd rtw_8922ae
+make clean
+make -j"$(nproc)"
+sudo make install
+sudo modprobe rtw_8922ae
+```
+
+驱动依赖固件 `/lib/firmware/rtw89/rtw8922a_fw.bin`。如果加载失败，请确认系统已经安装较新的 `linux-firmware` 或 `firmware-realtek` 软件包。可使用以下命令检查模块和内核日志：
+
+```bash
+lsmod | grep rtw89
+sudo dmesg | grep -iE 'rtw89|8922'
+```
+
+内核升级后需要针对新内核重新执行 `make clean`、`make` 和 `sudo make install`。启用了 Secure Boot 的系统需要先为本次生成的所有 `.ko` 模块签名并注册 MOK，之后才能加载驱动。
+
 ### A repo for the newest Realtek rtw89 codes.
 
 This repo now contains the code for the Realtek RTW8922AE,  which
